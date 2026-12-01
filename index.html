@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Melan Car Gaming Website — Offroad Race Championship</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Top HUD -->
+    <header id="hud-top">
+      <div class="hud-card brand-card">
+        <div class="brand-title">MELAN <span>CAR GAMING</span></div>
+        <div class="brand-sub">
+          <span id="hud-vehicle-name">TITAN 4x4</span>
+          <span class="dot">•</span>
+          <span id="hud-level-badge" class="lvl-pill">LVL 1</span>
+        </div>
+      </div>
+
+      <div class="hud-card race-card">
+        <div class="metric">
+          <span class="label">POS</span>
+          <span class="value accent" id="hud-pos">1 / 6</span>
+        </div>
+        <div class="divider"></div>
+        <div class="metric">
+          <span class="label">LAP</span>
+          <span class="value" id="hud-lap">1 / 2</span>
+        </div>
+        <div class="divider"></div>
+        <div class="metric">
+          <span class="label">TRACK</span>
+          <span class="value" id="hud-track-name">DIRT VALLEY</span>
+        </div>
+        <div class="divider"></div>
+        <div class="metric">
+          <span class="label">RACE TIME</span>
+          <span class="value mono" id="hud-time">00:00.0</span>
+        </div>
+        <div class="divider"></div>
+        <div class="metric">
+          <span class="label">BEST LAP</span>
+          <span class="value mono accent" id="hud-best">--:--.-</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-bov" class="hud-btn active-bov" title="Toggle Blow-Off Valve Turbo Mode (B)">💨 BOV: ON</button>
+        <button id="btn-weather" class="hud-btn" title="Cycle Weather (T)">☀ CLEAR</button>
+        <button id="btn-garage" class="hud-btn" title="Maps &amp; Vehicle Gallery (G)">🏁 GALLERY</button>
+        <button id="btn-audio" class="hud-btn" title="Toggle Sound (M)">🔊 SOUND</button>
+        <button id="btn-reset" class="hud-btn" title="Restart Race (R)">↺ RESTART</button>
+      </div>
+    </header>
+
+    <!-- Dynamic Toast / Stunt Callout -->
+    <div id="callout-banner" class="hidden"></div>
+
+    <!-- Bottom Left: Track Mapping Radar -->
+    <aside id="minimap-panel" class="hud-card">
+      <div class="panel-header">
+        <span>TRACK MAPPING</span>
+        <span id="hud-terrain-tag" class="terrain-badge dirt">DIRT</span>
+      </div>
+      <canvas id="minimap-canvas" width="220" height="168"></canvas>
+      <div class="radar-legend">
+        <span><i class="swatch you"></i> YOU</span>
+        <span><i class="swatch ai"></i> 5 OPPONENTS</span>
+        <span><i class="swatch cp"></i> NEXT GATE</span>
+      </div>
+    </aside>
+
+    <!-- Bottom Right: Telemetry & BOV Boost -->
+    <aside id="telemetry-panel" class="hud-card">
+      <div class="speed-row">
+        <div class="speed-readout">
+          <span id="hud-speed" class="mono">0</span>
+          <span class="unit">KM/H</span>
+        </div>
+        <div class="gear-badge" id="hud-state">GRIP</div>
+      </div>
+
+      <div class="bar-group">
+        <div class="bar-label">
+          <span>ENGINE RPM</span>
+          <span id="hud-rpm-pct" class="mono">0%</span>
+        </div>
+        <div class="bar-track">
+          <div id="hud-rpm-bar" class="bar-fill rpm"></div>
+        </div>
+      </div>
+
+      <div class="bar-group">
+        <div class="bar-label">
+          <span>TURBO BOOST [SHIFT]</span>
+          <span id="hud-boost-pct" class="mono">100%</span>
+        </div>
+        <div class="bar-track">
+          <div id="hud-boost-bar" class="bar-fill boost"></div>
+        </div>
+      </div>
+
+      <div class="bar-group" id="bov-psi-group">
+        <div class="bar-label">
+          <span>BOV TURBO PRESSURE</span>
+          <span id="hud-bov-psi" class="mono accent">0.0 PSI</span>
+        </div>
+        <div class="bar-track">
+          <div id="hud-bov-bar" class="bar-fill bov"></div>
+        </div>
+      </div>
+
+      <div class="controls-mini">
+        <span><kbd>WASD</kbd>/<kbd>Arrows</kbd> Drive</span>
+        <span><kbd>Space</kbd> Drift</span>
+        <span><kbd>Shift</kbd> Boost</span>
+        <span><kbd>B</kbd> BOV Mode</span>
+        <span><kbd>G</kbd> Gallery</span>
+      </div>
+    </aside>
+
+    <!-- Melan Car Gaming Website — Maps, Laps & Vehicle Gallery Modal -->
+    <div id="garage-modal" class="modal-backdrop">
+      <div class="modal-card wide">
+        <div class="modal-header">
+          <div>
+            <div class="eyebrow">MELAN CAR GAMING WEBSITE • 6-CAR OFFROAD CHAMPIONSHIP</div>
+            <h1>TRACK MAPPING, LAPS &amp; GARAGE GALLERY</h1>
+          </div>
+          <div class="header-right">
+            <div class="level-chip" id="modal-level-chip">LEVEL 1 • AI: NORMAL</div>
+            <button id="btn-close-garage" class="icon-btn hidden" aria-label="Close Gallery">✕</button>
+          </div>
+        </div>
+
+        <!-- Gallery Tabs -->
+        <div class="gallery-tabs">
+          <button class="tab-btn active" data-tab="tracks">🗺 MAP GALLERY &amp; LAPS</button>
+          <button class="tab-btn" data-tab="vehicles">🚙 VEHICLE GALLERY</button>
+        </div>
+
+        <!-- Tab 1: Track Map Gallery + Lap Selector -->
+        <div id="tab-tracks" class="tab-panel active">
+          <div id="track-grid" class="track-grid"></div>
+
+          <div class="lap-selector-row">
+            <div class="lap-label">
+              <span>RACE LAPS</span>
+              <small>Choose lap count for this circuit</small>
+            </div>
+            <div class="pill-group" id="lap-pills">
+              <button class="pill" data-laps="1">1 Lap (Sprint)</button>
+              <button class="pill active" data-laps="2">2 Laps (Rally)</button>
+              <button class="pill" data-laps="3">3 Laps (GP)</button>
+              <button class="pill" data-laps="5">5 Laps (Endurance)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Vehicle Gallery -->
+        <div id="tab-vehicles" class="tab-panel">
+          <div id="vehicle-grid" class="vehicle-grid"></div>
+        </div>
+
+        <div class="modal-footer">
+          <div class="footer-toggles">
+            <div class="weather-picker">
+              <span class="label">WEATHER:</span>
+              <div class="pill-group" id="modal-weather-pills">
+                <button class="pill active" data-weather="clear">☀ Clear</button>
+                <button class="pill" data-weather="rain">🌧 Rain</button>
+                <button class="pill" data-weather="sunset">🌅 Dusk</button>
+              </div>
+            </div>
+            <button id="modal-bov-toggle" class="pill active">💨 BOV Mode: ON</button>
+          </div>
+
+          <button id="btn-start-drive" class="primary-btn">START 6-CAR RACE →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Race Complete / Level Up Modal -->
+    <div id="finish-modal" class="modal-backdrop hidden">
+      <div class="modal-card compact">
+        <div class="eyebrow" id="finish-eyebrow">RACE COMPLETE • LEVEL 1</div>
+        <h2 id="finish-title">1ST PLACE — YOU WIN!</h2>
+        <p class="finish-sub" id="finish-sub">Opponents are getting faster for the next level.</p>
+
+        <div class="finish-stats">
+          <div class="stat-box">
+            <span class="label">POSITION</span>
+            <span class="value accent" id="finish-pos">1ST / 6</span>
+          </div>
+          <div class="stat-box">
+            <span class="label">TOTAL TIME</span>
+            <span class="value mono" id="finish-time">00:00.0</span>
+          </div>
+          <div class="stat-box">
+            <span class="label">BEST LAP</span>
+            <span class="value mono" id="finish-best">00:00.0</span>
+          </div>
+        </div>
+
+        <div id="standings-list" class="standings-list"></div>
+
+        <div class="finish-actions">
+          <button id="btn-finish-garage" class="hud-btn">MAP &amp; GARAGE GALLERY</button>
+          <button id="btn-next-level" class="primary-btn">NEXT LEVEL (HARDER) →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="js/vehicles.js"></script>
+  <script defer src="js/terrain.js"></script>
+  <script defer src="js/particles.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/game.js"></script>
+</body>
+</html>
